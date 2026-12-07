@@ -54,7 +54,12 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
 
     # ── CORS ─────────────────────────────────────────────────────────────────
-    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8080"]
+    CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8080",
+    ]
 
     # ── Security ──────────────────────────────────────────────────────────────
     # API key for simple bearer-token auth (expand to OAuth2/JWT later)
@@ -63,16 +68,22 @@ class Settings(BaseSettings):
         description="Bearer token used to authenticate API requests.",
     )
     API_KEY_NAME: str = "X-API-Key"
+    JWT_SECRET_KEY: str = Field(
+        default="energywise-dev-jwt-secret-change-in-production-min-32-chars",
+        description="Secret key used to sign JWT access tokens.",
+    )
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60
 
-    # ── Database (PostgreSQL) ──────────────────────────────────────────────────
-    # Only required if/when a persistence layer is wired in.
+    # ── Database (PostgreSQL / SQLite fallback) ───────────────────────────────
     DATABASE_URL: str = Field(
-        default="postgresql+psycopg2://energywise:energywise@localhost:5432/energywise",
-        description="SQLAlchemy-compatible PostgreSQL DSN.",
+        default=f"sqlite:///{(_PROJECT_ROOT / 'energywise.db').as_posix()}",
+        description="SQLAlchemy-compatible database DSN.",
     )
     DB_ECHO_SQL: bool = False        # set True to log every SQL statement
 
-    # ── ML / Artifact paths ───────────────────────────────────────────────────
+    # ── ML / Data / Artifact paths ────────────────────────────────────────────
+    DATA_DIR: Path = _PROJECT_ROOT / "ml" / "data" / "processed"
     ARTIFACTS_DIR: Path = _PROJECT_ROOT / "ml" / "artifacts"
     MANIFEST_PATH: Path = _PROJECT_ROOT / "ml" / "artifacts" / "manifest.json"
 
@@ -85,7 +96,7 @@ class Settings(BaseSettings):
     LOG_FORMAT: str = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 
     # ── Validators ───────────────────────────────────────────────────────────
-    @field_validator("ARTIFACTS_DIR", "MANIFEST_PATH", mode="before")
+    @field_validator("DATA_DIR", "ARTIFACTS_DIR", "MANIFEST_PATH", mode="before")
     @classmethod
     def _to_path(cls, v):
         return Path(v)
