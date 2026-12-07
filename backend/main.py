@@ -34,7 +34,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from api.core.config import get_settings
 from api.core.exceptions import EnergyWiseError
 from api.core.logging import configure_logging
-from api.routes import forecast, health
+from api.routes import analytics, auth, forecast, health
+from api.services.auth import ensure_auth_tables_and_seed
 from api.services.model_registry import initialise_registry
 
 # ── Settings (cached singleton) ───────────────────────────────────────────────
@@ -64,6 +65,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("=== EnergyWise API starting up ===")
     logger.info("Environment : %s", settings.ENVIRONMENT)
     logger.info("Artifacts   : %s", settings.ARTIFACTS_DIR)
+
+    # Initialise auth DB tables & seed default users
+    try:
+        ensure_auth_tables_and_seed()
+    except Exception as exc:  # noqa: BLE001
+        logger.error("Auth DB initialisation warning: %s", exc)
 
     # Load ML artifacts — non-fatal; errors are surfaced via /health
     try:
@@ -193,7 +200,9 @@ def create_app() -> FastAPI:
 
     # ── Routers ───────────────────────────────────────────────────────────────
     app.include_router(health.router, prefix=settings.API_V1_PREFIX)
+    app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
     app.include_router(forecast.router, prefix=settings.API_V1_PREFIX)
+    app.include_router(analytics.router, prefix=settings.API_V1_PREFIX)
 
     return app
 

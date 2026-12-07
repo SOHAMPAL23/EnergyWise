@@ -2,7 +2,7 @@
 # Data & reports (large / generated)
 ml/data/
 reports/
-
+frontend/node_modules/
 # Build artefacts & caches
 __pycache__/
 *.pyc
